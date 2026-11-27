@@ -1,0 +1,31 @@
+# Environment & Secrets
+.env
+*.env
+!*.env.example
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.pyc
+*.egg-info/
+.pytest_cache/
+dist/
+build/
+
+# Node / UI
+node_modules/
+
+# Runtime / Logs / Local State
+logs/
+*.log
+volumes/
+generated/
+*.sqlite
+*.db
+
+# IDEs
+.idea/
+.vscode/
+.DS_Store
