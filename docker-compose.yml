@@ -1,0 +1,56 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${SUPERSET_DB_USER:-supersetuser}
+      POSTGRES_PASSWORD: ${SUPERSET_DB_PASSWORD}
+      POSTGRES_DB: ${SUPERSET_DB_NAME:-supersetdb}
+    ports:
+      - "${SUPERSET_POSTGRES_PORT:-5835}:5432"
+    volumes:
+      - superset_dashboard_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${SUPERSET_DB_USER:-supersetuser} -d ${SUPERSET_DB_NAME:-supersetdb}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - superset_dashboard_net
+
+  superset:
+    image: apache/superset:4.0.1
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SUPERSET_CONFIG_PATH: /app/pythonpath/superset_config.py
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY}
+      SUPERSET_DB_USER: ${SUPERSET_DB_USER:-supersetuser}
+      SUPERSET_DB_PASSWORD: ${SUPERSET_DB_PASSWORD}
+      SUPERSET_DB_NAME: ${SUPERSET_DB_NAME:-supersetdb}
+      PYTHONPATH: /app/pythonpath
+    volumes:
+      - ./config/superset_config.py:/app/pythonpath/superset_config.py:ro
+      - ./scripts/provision_dashboards.py:/app/provision_dashboards.py:ro
+      - superset_dashboard_home:/app/superset_home
+    ports:
+      - "${SUPERSET_PORT:-8088}:8088"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8088/health', timeout=3)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 20s
+    networks:
+      - superset_dashboard_net
+
+volumes:
+  superset_dashboard_postgres_data:
+  superset_dashboard_home:
+
+networks:
+  superset_dashboard_net:
